@@ -9,15 +9,11 @@
   .hai-luoi { display: flex; flex-direction: column; gap: 16px; }
   .hai-luoi > div { min-width: 0; }
   .hai-luoi h3 { margin: 0 0 8px; font-size: 15px; }
-  /* Chia màn hình: lưới kế hoạch (trên) và size breakdown (dưới) cao cố định theo màn hình, kéo thanh chia để đổi tỷ lệ */
-  #result, #sizeLenh, #size, #sizeThuHoi { display: flex; flex-direction: column; }
-  #result { height: var(--h-tren, 420px); }
-  #sizeLenh, #size, #sizeThuHoi { max-height: var(--h-duoi, 300px); }
-  #result > .table-wrap, #sizeLenh > .table-wrap, #size > .table-wrap, #sizeThuHoi > .table-wrap { flex: 1 1 auto; min-height: 0; max-height: none; overflow: auto; }
-  .panel-tren { margin-bottom: 0; }
-  .thanh-chia { height: 10px; margin: 0 0 0; cursor: row-resize; display: flex; align-items: center; justify-content: center; user-select: none; touch-action: none; }
-  .thanh-chia::before { content: ''; width: 60px; height: 4px; border-radius: 2px; background: var(--line); }
-  .thanh-chia:hover::before, .thanh-chia.dang-keo::before { background: var(--primary); }
+  /* Không khóa trong 1 màn hình: trang tự cuộn. Mỗi lưới cao tối thiểu ~4 dòng dữ liệu (+ tiêu đề, 2 dòng tổng);
+     lưới kế hoạch trên cao thêm tới nửa màn hình. --dong = chiều cao 1 dòng đo sau khi vẽ */
+  #result .table-wrap { max-height: max(calc(var(--dong, 36px) * 7 + 20px), 50vh); }
+  #size .table-wrap, #sizeLenh .table-wrap, #sizeThuHoi .table-wrap { max-height: calc(var(--dong, 36px) * 7 + 20px); }
+  .panel-tren { margin-bottom: 16px; }
   .panel-duoi h2 { margin-top: 0; }
   .panel-duoi .note { margin: 6px 0 0; }
   .bat-buoc { color: #c62828; }
@@ -44,7 +40,6 @@
     <div id="result" class="luoi-cao tab-noi" data-tab="tabPO"></div>
     <div id="theoSize" class="luoi-cao luoi-gon tab-noi" data-tab="tabSize" hidden><div class="empty">Bấm Xem để tải kế hoạch theo size</div></div>
   </div>
-  <div class="thanh-chia tab-noi" data-tab="tabPO" id="thanhChia" title="Kéo để đổi chiều cao 2 phần"></div>
   <div class="panel panel-duoi tab-noi" data-tab="tabPO" id="panelDuoi">
     <h2>Size breakdown <span id="tenDong"></span></h2>
     <div class="hai-luoi">
@@ -100,6 +95,7 @@
       { key: 'ngayBatDau', label: 'Bắt đầu may', type: 'date' },
       { key: 'ngayKetThuc', label: 'Kết thúc may', type: 'date' },
     ], data, { footer: true, onClick: (r) => { loadLenhSize(r); if (r.chuaPhanBo) { tenDong.textContent = `- ${r.maHang} / PO ${r.po || ''}`; size.innerHTML = '<div class="empty">PO này chưa có kế hoạch phân bổ</div>'; } else loadSize(r); } });
+    doDong(result);
   }
   // Ma trận màu x size (dòng: màu, cột: size theo App.sizeCmp)
   function maTran(el, data, slKey, rong) {
@@ -119,6 +115,7 @@
       ...sizes.map((sz) => ({ key: `s:${sz}`, label: sz ? App.esc(sz) : 'Chưa phân bổ', type: 'num', sum: true })),
       { key: 'tong', label: 'Tổng', type: 'num', sum: true },
     ], [...maus.values()], { footer: true, empty: rong });
+    doDong(el);
   }
   // Chi tiết size theo lệnh Bravo của dòng đang chọn
   let lanLenh = 0;
@@ -217,40 +214,13 @@
     document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('active', x === b));
     document.querySelectorAll('.tab-noi').forEach((el) => (el.hidden = el.dataset.tab !== tab));
     if (tab === 'tabSize' && !sizeRows) loadSizeTab();
-    chiaManHinh();
   });
 
-  // Chia màn hình theo chiều cao cửa sổ: tỷ lệ phần trên (lưu theo máy), phần dưới lấy phần còn lại
-  let tyLe = 0.55;
-  try { const v = Number(localStorage.getItem('ke-hoach-ty-le')); if (v >= 0.15 && v <= 0.85) tyLe = v; } catch (e) { /* bỏ qua */ }
-  function chiaManHinh() {
-    if (tab !== 'tabPO') return;
-    const tren = result.getBoundingClientRect().top + window.scrollY;           // từ đầu trang đến lưới trên
-    const duoiPhu = panelDuoi.offsetHeight - sizeLenh.offsetHeight;             // tiêu đề + ghi chú phần dưới
-    const conLai = window.innerHeight - tren - thanhChia.offsetHeight - duoiPhu - 20 - 40; // 20: lề panel, 40: chân trang
-    const cao = Math.max(conLai, 300);
-    document.documentElement.style.setProperty('--h-tren', `${Math.round(cao * tyLe)}px`);
-    document.documentElement.style.setProperty('--h-duoi', `${Math.round(cao * (1 - tyLe))}px`);
+  // Đo chiều cao 1 dòng của lưới vừa vẽ để đặt chiều cao tối thiểu ~4 dòng (CSS --dong)
+  function doDong(el) {
+    const tr = el.querySelector('tbody tr');
+    if (tr && tr.offsetHeight) document.documentElement.style.setProperty('--dong', `${tr.offsetHeight}px`);
   }
-  window.addEventListener('resize', chiaManHinh);
-  thanhChia.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    thanhChia.setPointerCapture(e.pointerId);
-    thanhChia.classList.add('dang-keo');
-    const y0 = e.clientY; const h0 = result.offsetHeight; const tong = h0 + sizeLenh.offsetHeight;
-    const keo = (ev) => {
-      tyLe = Math.min(0.85, Math.max(0.15, (h0 + ev.clientY - y0) / tong));
-      chiaManHinh();
-    };
-    const tha = () => {
-      thanhChia.classList.remove('dang-keo');
-      thanhChia.removeEventListener('pointermove', keo);
-      try { localStorage.setItem('ke-hoach-ty-le', String(tyLe)); } catch (err) { /* bỏ qua */ }
-    };
-    thanhChia.addEventListener('pointermove', keo);
-    thanhChia.addEventListener('pointerup', tha, { once: true });
-  });
-  chiaManHinh();
 
   btn.onclick = () => { sizeRows = null; load(); if (tab === 'tabSize') loadSizeTab(); };
   to.onchange = () => { draw(); if (sizeRows) drawSize(); };
