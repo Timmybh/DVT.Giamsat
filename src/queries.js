@@ -537,6 +537,19 @@ module.exports = {
       ORDER BY pc.NgayNhanBTP DESC, pc.SoPhieuCapBTP DESC`,
   },
 
+  // Đặt / xuất / nhận BTP theo tổ x PO x màu x size (lũy kế mọi phiếu cấp của XN, không lọc ngày) cho tab Kế hoạch theo size.
+  // slDat = SoLuongCanCap (SL tổ đặt), slXuat = SoLuongThucXuat (cắt đã xuất), slNhan = SoLuongThucNhan (tổ đã nhận). @xnCode, @p0.. = PO
+  datTheoSize: ({ n = 0 } = {}) => ({
+    db: 'egmf',
+    text: `
+      SELECT LTRIM(RTRIM(pc.TenCum)) AS maTo, LTRIM(RTRIM(ct.PO)) AS po, ISNULL(ct.TenMau, '') AS mau, ISNULL(ct.SizeCode, '') AS size,
+             SUM(ISNULL(ct.SoLuongCanCap, 0)) AS slDat, SUM(ISNULL(ct.SoLuongThucXuat, 0)) AS slXuat, SUM(ISNULL(ct.SoLuongThucNhan, 0)) AS slNhan
+      FROM dbo.CUTTING_PhieuCapBTP pc
+      JOIN dbo.CUTTING_PhieuCapBTP_ChiTiet ct ON ct.IdCapBTP = pc.IdCapBTP
+      WHERE pc.TenPhanXuong = @xnCode AND ct.PO IN (${dsThamSo('p', n)})
+      GROUP BY LTRIM(RTRIM(pc.TenCum)), LTRIM(RTRIM(ct.PO)), ISNULL(ct.TenMau, ''), ISNULL(ct.SizeCode, '')`,
+  }),
+
   // Chi tiết đặt (PO x màu x size) của 1 phiếu cấp. Tham số: @soPhieu
   phieuCapChiTiet: {
     db: 'egmf',

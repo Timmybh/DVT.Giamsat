@@ -344,6 +344,30 @@ router.get('/ke-hoach-phan-bo', async (req, res) => {
 });
 // Kế hoạch theo size: SL phân bổ (SBD, theo tổ) ghép với SL kế hoạch của lệnh (Bravo, theo PO x màu x size).
 // Ghép theo PO + màu (bangMau: tên SBD -> mã màu Bravo) + size chuẩn hóa; mỗi lệnh 1 dòng. Dòng lệnh không ghép được SBD vẫn hiện (tổ trống).
+// SL đặt / đã xuất / đã nhận BTP (phiếu cấp, lũy kế) ghép vào dòng tab Theo size theo tổ x PO x màu x size.
+// Màu so như SL lệnh (bangMau); dòng SBD không chia size thì cộng mọi size của màu đó. Dòng chưa có tổ thì để trống.
+async function ganDatSize(out, nXN, kMau) {
+  const dsPO = [...new Set(out.filter((r) => r.maTo).map((r) => String(r.po ?? '').trim()).filter(Boolean))];
+  const dat = [];
+  for (let i = 0; i < dsPO.length; i += 1000) {
+    const phan = dsPO.slice(i, i + 1000);
+    dat.push(...await run('datTheoSize', { xnCode: nXN ? `XN${nXN}` : '', ...Object.fromEntries(phan.map((v, j) => [`p${j}`, v])) }, { n: phan.length, rows: out }));
+  }
+  const cong = (m, k, d) => { const g = m.get(k) || m.set(k, { slDat: 0, slXuat: 0, slNhan: 0 }).get(k); g.slDat += Number(d.slDat || 0); g.slXuat += Number(d.slXuat || 0); g.slNhan += Number(d.slNhan || 0); };
+  const theoSize = new Map();
+  const theoMau = new Map();
+  dat.forEach((d) => {
+    const k = `${String(d.maTo ?? '').trim()}|${String(d.po ?? '').trim()}|${kMau(d.po, d.mau)}`;
+    cong(theoSize, `${k}|${chuanSize(d.size)}`, d);
+    cong(theoMau, k, d);
+  });
+  out.forEach((r) => {
+    if (!r.maTo) return;
+    const k = `${String(r.maTo).trim()}|${String(r.po ?? '').trim()}|${kMau(r.po, r.mau)}`;
+    const g = chuanSize(r.size) ? theoSize.get(`${k}|${chuanSize(r.size)}`) : theoMau.get(k);
+    Object.assign(r, g || { slDat: 0, slXuat: 0, slNhan: 0 });
+  });
+}
 router.get('/ke-hoach-phan-bo/theo-size', async (req, res) => {
   try {
     const { dsPOList, lenh: _l, ...p } = { xn: req.query.xn, ...(await khoangKH(req.query)) };
@@ -398,6 +422,7 @@ router.get('/ke-hoach-phan-bo/theo-size', async (req, res) => {
       maTo: '', maHang: l.maHang, po: l.po, mau: l.mau, size: l.size, lenhSX: l.lenhSX, slLenh: Number(l.slLenh || 0), slPhanBo: null,
       thuTuSize: tts.get(`${l.maHang}|${chuanSize(l.size)}`) ?? null, chuaPhanBo: true, ngayLenh: l.ngayLenh,
     }));
+    await ganDatSize(out, nXN, kMau);
     res.json(out);
   } catch (err) {
     console.error('[keHoachTheoSize]', err.message);

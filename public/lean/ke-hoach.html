@@ -52,7 +52,7 @@
       <div><h3>Theo lệnh Bravo <span id="tenLenh"></span></h3><div id="sizeLenh" class="luoi-cao"><div class="empty">Bấm vào một dòng kế hoạch để xem SL lệnh theo size</div></div></div>
       <div id="khungThuHoi" hidden><h3>Lệnh thu hồi ? <span id="tenThuHoi"></span></h3><div id="sizeThuHoi" class="luoi-cao"></div></div>
     </div>
-    <div class="note">Phân bổ (SBD): SL phân bổ theo màu x size lấy từ OMM_KeHoachThang_SBD (size trống = chưa phân bổ size). Theo lệnh Bravo: SL lệnh theo mã màu x size của PO (lệnh điều chỉnh / thu hồi đã hoàn thiện cộng vào lệnh gốc). Lệnh thu hồi ?: lệnh thu hồi chưa hoàn thiện (trạng thái khác 4), chưa trừ vào SL lệnh; chỉ hiện khi có. Chưa có số hoàn thành theo size (HiPro không ghi size).</div>
+    <div class="note">Phân bổ (SBD): SL phân bổ theo màu x size lấy từ OMM_KeHoachThang_SBD (size trống = chưa phân bổ size). Theo lệnh Bravo: SL lệnh theo mã màu x size của PO (lệnh điều chỉnh / thu hồi đã hoàn thiện cộng vào lệnh gốc). Lệnh thu hồi ?: lệnh thu hồi chưa hoàn thiện (trạng thái khác 4), chưa trừ vào SL lệnh; chỉ hiện khi có. Chưa có số hoàn thành theo size (HiPro không ghi size). Tab Theo size: SL đặt / đã xuất / đã nhận = SoLuongCanCap / SoLuongThucXuat / SoLuongThucNhan của mọi phiếu cấp BTP (lũy kế) theo tổ x PO x màu x size.</div>
   </div>
 </main>
 <script>
@@ -196,6 +196,12 @@
         rs.forEach((r) => { if (r.slPhanBo != null) m.set([r.maTo, r.maHang, r.po, r.mau, r.size].join('|'), Number(r.slPhanBo)); });
         return App.num([...m.values()].reduce((s, v) => s + v, 0));
       } },
+      // SL đặt / xuất / nhận (phiếu cấp BTP, lũy kế) theo tổ x PO x màu x size: lặp ở mỗi dòng lệnh như SL phân bổ, cộng 1 lần
+      ...[['slDat', 'SL đặt'], ['slXuat', 'SL đã xuất'], ['slNhan', 'SL đã nhận']].map(([key, label]) => ({ key, label, type: 'num', total: (rs) => {
+        const m = new Map();
+        rs.forEach((r) => { if (r[key] != null) m.set([r.maTo, r.maHang, r.po, r.mau, r.size].join('|'), Number(r[key])); });
+        return App.num([...m.values()].reduce((s, v) => s + v, 0));
+      } })),
     ], data, { footer: true, maxRows: 2000, empty: 'Không có kế hoạch theo size trong khoảng ngày này' });
   }
   async function loadSizeTab() {

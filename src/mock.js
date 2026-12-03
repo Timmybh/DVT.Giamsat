@@ -186,6 +186,10 @@ module.exports = {
         { ...k, lenhSX: `${k.lenhSX}-DC`, slLenh: 5, soLuong: null, loaiLenh: 'Lệnh điều chỉnh', typeCt: 1, lenhGoc: `${k.lenhSX}-MOI`, dept: 'M1' },
       ])),
   // PO đầu tiên của mỗi XN: SBD nhập theo màu, không có size (như PO 4558955102FOA409991)
+  datTheoSize: (p, { rows = [] } = {}) => rows.filter((r) => r.maTo && r.slPhanBo).map((r, i) => {
+    const d = Math.round(r.slPhanBo * [1, 0.8, 0.5, 0][i % 4]);
+    return { maTo: r.maTo, po: r.po, mau: r.mau, size: r.size, slDat: d, slXuat: Math.round(d * 0.9), slNhan: Math.round(d * 0.7) };
+  }),
   keHoachTheoSize: (p) => {
     const rs = module.exports.sbdDuSize(p);
     const po0 = rs[0]?.po;
