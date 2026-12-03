@@ -165,7 +165,10 @@
       { key: 'slCat', label: 'SL cắt', type: 'num', sum: true },
       { key: 'slXuat', label: 'SL xuất', type: 'num', sum: true },
       { key: 'slNhan', label: 'SL nhận', type: 'num', sum: true },
-      { key: 'slTon', label: 'Tồn', type: 'num', sum: true },
+      // SL còn phải nhận = SL xuất - SL nhận (lượt xuất chưa quét nhận đủ)
+      { key: 'slConNhan', label: 'SL còn phải nhận', type: 'num', sum: true, moi: true, value: (r) => (r.slXuat == null ? null : Number(r.slXuat || 0) - Number(r.slNhan || 0)),
+        render: (r) => (r.slXuat == null ? '' : App.num(Number(r.slXuat || 0) - Number(r.slNhan || 0))) },
+      { key: 'slTon', label: 'Tồn BTP', type: 'num', sum: true },
       { key: 'chiTiet', label: 'Chi tiết' },
       { key: 'mau', label: 'Màu SP' },
       { key: 'size', label: 'Size' },
@@ -205,7 +208,7 @@
       { label: 'SL xuất', value: App.num(xuat), sub: `${App.pct(xuat, btp)} SL BTP` },
       { label: 'SL may mẫu', value: App.num(cong('slMayMau')) },
       { label: 'SL vào chuyền', value: App.num(cong('slVaoChuyen')) },
-      { label: 'Tồn', value: App.num(cong('slTon')) },
+      { label: 'Tồn BTP', value: App.num(cong('slTon')) },
     ]);
     App.table(tongHop, [
       { key: 'ngayLenh', label: 'Ngày lệnh', type: 'date' },
@@ -217,7 +220,7 @@
       { key: 'slXuat', label: 'SL xuất', type: 'num', sum: true },
       { key: 'slMayMau', label: 'SL may mẫu', type: 'num', sum: true },
       { key: 'slVaoChuyen', label: 'SL vào chuyền', type: 'num', sum: true },
-      { key: 'slTon', label: 'Tồn', type: 'num', sum: true },
+      { key: 'slTon', label: 'Tồn BTP', type: 'num', sum: true },
       { key: 'tl', label: '% xuất', render: (r) => App.pctTag(r.slXuat, r.slBTP) },
     ], rows.map((r) => ({ ...r, ...Object.fromEntries(['slLenh', 'soTem', 'slBTP', 'slXuat', 'slMayMau', 'slVaoChuyen', 'slTon'].map((k) => [k, Number(r[k] || 0)])) })), {
       footer: true,
@@ -295,7 +298,7 @@
       { key: 'soBo', label: 'Số bó', type: 'num' },
       { key: 'slCat', label: 'Đã cắt', type: 'num' },
       { key: 'slXuat', label: 'Đã xuất (bó đủ chi tiết)', type: 'num' },
-      { key: 'ton', label: 'Tồn', type: 'num', render: (x) => App.num(x.slCat - x.slXuat) },
+      { key: 'ton', label: 'Tồn BTP', type: 'num', render: (x) => App.num(x.slCat - x.slXuat) },
     ], Object.entries(r.theoLoai).map(([loaiNL, x]) => ({ loaiNL, ...x })));
     [theoChiTiet, xuatDT].forEach(App.loading);
     // Dòng nhóm chủng loại: mọi màu của loại NL đó; dòng nhóm màu: đúng màu, mọi loại NL có màu
@@ -306,7 +309,7 @@
       { key: 'soTem', label: 'Số tem', type: 'num', sum: true },
       { key: 'slCat', label: 'SL cắt', type: 'num', sum: true },
       { key: 'slXuat', label: 'SL đã xuất', type: 'num', sum: true },
-      { key: 'slTon', label: 'Tồn', type: 'num', sum: true },
+      { key: 'slTon', label: 'Tồn BTP', type: 'num', sum: true },
     ], data, { footer: true, empty: 'Chưa in tem' })).catch((e) => App.error(theoChiTiet, e));
     App.api('btp-cat/dieu-tiet/phieu-cap', q).then((data) => App.table(xuatDT, [
       { key: 'soPhieuCap', label: 'Phiếu cấp BTP' },

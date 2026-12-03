@@ -136,6 +136,11 @@ const App = {
       let luu = null;
       try { luu = JSON.parse(localStorage.getItem(`cot:${opts.chonCot}`)); } catch (e) { /* bỏ qua */ }
       el._hien = new Set(luu || cols.filter((c) => !c.an).map((c) => c.key));
+      // Cột mới thêm sau khi người dùng đã lưu chọn cột: vẫn hiện (cotBiet = các cột đã có lúc trước; bản cũ chưa lưu thì dựa vào moi: true)
+      let biet = null;
+      try { biet = JSON.parse(localStorage.getItem(`cotBiet:${opts.chonCot}`)); } catch (e) { /* bỏ qua */ }
+      if (luu) cols.filter((c) => !c.an && (biet ? !biet.includes(c.key) : c.moi)).forEach((c) => el._hien.add(c.key));
+      try { localStorage.setItem(`cotBiet:${opts.chonCot}`, JSON.stringify(cols.map((c) => c.key))); } catch (e) { /* bỏ qua */ }
     }
     App._veBang(el);
   },
