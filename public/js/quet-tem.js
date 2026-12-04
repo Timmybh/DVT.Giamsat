@@ -8,8 +8,6 @@
   const ketQua = $('qrKetQua');
   const nhap = $('qrNhap');
   const chup = $('qrChup');
-  const canvas = document.createElement('canvas');
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
   let dangTra = false;
   const detector = (() => {
     try { return 'BarcodeDetector' in window ? new window.BarcodeDetector({ formats: ['qr_code', 'code_128', 'code_39', 'data_matrix', 'ean_13'] }) : null; } catch (e) { return null; }
@@ -20,13 +18,9 @@
     if (detector) {
       try { const ds = await detector.detect(nguon); if (ds.length) return ds[0].rawValue; } catch (e) { /* thử jsQR */ }
     }
-    if (!w || !h) return null;
-    const tile = Math.min(1, 1000 / Math.max(w, h));
-    canvas.width = Math.round(w * tile); canvas.height = Math.round(h * tile);
-    ctx.drawImage(nguon, 0, 0, canvas.width, canvas.height);
-    const anh = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    const r = window.jsQR && window.jsQR(anh.data, anh.width, anh.height, { inversionAttempts: 'attemptBoth' });
-    return r ? r.data : null;
+    // jsQR kèm xử lý ảnh (làm mờ vân sọc khi chụp màn hình, tăng tương phản, cắt vùng): public/js/qr-doc.js
+    await new Promise((r) => setTimeout(r, 30)); // cho trình duyệt kịp hiện "Đang đọc ảnh…" trước khi xử lý ảnh (chạy đồng bộ)
+    return window.docQR ? window.docQR(nguon, w, h) : null;
   }
 
   const o = (nhan, v, cls = '') => (v == null || v === '' ? '' : `<div${cls ? ` class="${cls}"` : ''}><span>${nhan}</span><b>${App.esc(v)}</b></div>`);
